@@ -1,11 +1,11 @@
 # Tomato Live
 
 Order dispatch and live tracking backend. When food is ready, the nearest free rider gets an offer within about a second.
+No order goes to two riders, no rider is loaded past capacity, and customers watch the rider move with a live ETA.
 
 **Live:** https://tomato-live-ox39.onrender.com (free server: the first visit after a quiet spell can take about a minute)  
 **API docs:** https://tomato-live-ox39.onrender.com/docs  
 **GitHub:** https://github.com/JiteshJain123/tomato-live
-No order goes to two riders, no rider is loaded past capacity, and customers watch the rider move with a live ETA.
 
 - Website: `/` (a demo client of the API: order food and watch the rider live; needs `EVAL_ENABLED=true`)
 - API docs: `/docs` (OpenAPI JSON at `/openapi.json`)
