@@ -117,7 +117,18 @@ The dispatch tests start two server processes on one database and race them. The
 | Slowest | 31 s (the first rider ignored the offer) |
 | Requests | 20,993, no errors, p50 12 ms, p95 119 ms |
 
-With only 0.1 CPU (Render's free size) the same load is too much: requests time out and dispatch falls far behind. No order was duplicated or double-assigned even then.
+The same load against the live deployment (Render free instance, Neon Postgres, 27 Dec 2026), sent from a laptop in India:
+
+| | |
+|---|---|
+| Delivered | 300 of 300 |
+| Orders given to two riders | 0 |
+| Most orders carried by one rider | 2 |
+| Ready to accepted | p50 4.0 s, p95 10.0 s |
+| Slowest | 38 s |
+| Requests | 14,545, no errors, p50 336 ms, p95 2.2 s |
+
+An earlier local run limited to 0.1 CPU could not keep up, so expect less headroom on the free instance than these single runs suggest. No order was duplicated or double-assigned in that run either.
 
 ## Configuration
 
@@ -142,4 +153,4 @@ With only 0.1 CPU (Render's free size) the same load is too much: requests time 
 1. Create a Postgres project on [Neon](https://neon.com) in Singapore and copy the connection string.
 2. On Render choose **New → Blueprint** and select this repository. `render.yaml` creates the web service and Redis.
 3. Fill in `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. `ANTHROPIC_API_KEY` is optional.
-4. `render.yaml` uses the free instance so the demo costs nothing. It sleeps after 15 idle minutes, which pauses the dispatch worker until the next request, and it is too slow for the load test above. For real load use `plan: 0.5c-512mb` ($7/month). To keep the free one awake, have an uptime monitor request `/health` every 10 minutes.
+4. `render.yaml` uses the free instance so the demo costs nothing. It sleeps after 15 idle minutes, which pauses the dispatch worker until the next request, and it is much slower than the 0.5 CPU run above. For real load use `plan: 0.5c-512mb` ($7/month). To keep the free one awake, have an uptime monitor request `/health` every 10 minutes.
