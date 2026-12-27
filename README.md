@@ -225,7 +225,8 @@ An earlier local run limited to 0.1 CPU could not keep up, so expect less headro
 | `JWT_SECRET`, `PAYMENT_WEBHOOK_SECRET` | dev values; required when `NODE_ENV=production` | secrets |
 | `EVAL_ENABLED` | `false` | mounts `/api/eval` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | admin account, created on boot |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | unset, `gemini-4-hydrogen` | AI support through Gemini; without a key, answers are built directly from the data |
+| `GEMINI_API_KEY` | unset | AI support through Gemini; without a key, answers are built directly from the data |
+| `GEMINI_MODEL`, `GEMINI_BACKUP_MODEL` | `gemini-3.5-flash-lite`, `gemini-4-hydrogen` | the backup is tried if the first fails or takes over 12 s |
 | `ANTHROPIC_API_KEY` | unset | the same through Claude, used when there is no Gemini key |
 | `SUPPORT_MODEL` | `claude-opus-5-6` | model for support |
 | `PROCESS_ROLE` | `all` | `web`, `worker` or `all` |

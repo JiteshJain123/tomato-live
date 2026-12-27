@@ -33,7 +33,7 @@ const ask = async (r) => {
 test('Gemini gets the real tool result, with its signature sent back', async () => {
   const body = await ask({ text: 'You ordered Masala Dosa, and it is being prepared.' });
   assert.equal(body.source, 'gemini');
-  assert.match(requests[0].url, /models\/gemini-4-hydrogen:generateContent$/);
+  assert.match(requests[0].url, /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(requests[0].key, 'test-key');
   const sent = JSON.stringify(requests[1].body.contents);
   assert.match(sent, /"thoughtSignature":"sig"/);

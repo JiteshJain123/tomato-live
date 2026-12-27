@@ -35,8 +35,8 @@ export const config = {
   },
 
   geminiKey: env.GEMINI_API_KEY?.trim(), // used first when set
-  geminiModel: env.GEMINI_MODEL || 'gemini-4-hydrogen',
-  geminiBackupModel: env.GEMINI_BACKUP_MODEL || 'gemini-3.5-flash-lite', // tried if the first one fails
+  geminiModel: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  geminiBackupModel: env.GEMINI_BACKUP_MODEL || 'gemini-4-hydrogen', // tried if the first one fails
   geminiBaseUrl: env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com',
   anthropicKey: env.ANTHROPIC_API_KEY,
   supportModel: env.SUPPORT_MODEL || 'claude-opus-5-6',
