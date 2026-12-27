@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb # $7/month. The free plan sleeps and has too little CPU, see README
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL # Neon connection string, same region
+        sync: false
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: tomato-live-redis, property: connectionString }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET # fixed by the brief so its tests can sign events
+        value: whsec_aiopen_r2_test
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: DISPATCH_GIVE_UP_MINUTES # short, so orders abandoned by one test run do not take riders from the next
+        value: "5"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: tomato-live-redis
+    region: singapore
+    plan: free
+    ipAllowList: [] # private network only
