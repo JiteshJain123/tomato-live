@@ -205,3 +205,13 @@ test('the demo logins in the README work', async () => {
     assert.equal(body.user.role, role);
   }
 });
+
+test('without an AI key, questions about food and money get those answers', async () => {
+  const { customers: [c], restaurants: [rest] } = await actors();
+  const { body: order } = await api.order(c, rest);
+  await api.webhook(api.paid(order));
+  const ask = async (question) => (await api.post('/api/support/ask', c.token, { question, order_id: order.id })).body.answer;
+  assert.equal(await ask('What did I order?'), 'You ordered 2 × Masala Dosa.');
+  assert.match(await ask('How much did I pay?'), /total is ₹180\. Your payment has been received\./);
+  assert.match(await ask('Where is my order?'), /being prepared/);
+});

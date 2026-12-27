@@ -54,6 +54,22 @@ async function latestOrderId(user) {
 /** Plain-language answer built directly from tool results. Used without an API key and as the safety net. */
 async function answerFromData(tools, question, orderId) {
   const s = await tools.get_order_status(orderId);
+  const ask = (pattern) => pattern.test(question);
+  // Questions about the food or the money are answered directly, not with the status.
+  const facts = [];
+  if (ask(/what.*(order|food|item|dish)|which (item|dish)|items?\b/i) && !ask(/where|late|delay|when/i) && s.items?.length) {
+    facts.push(`You ordered ${s.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}.`);
+  }
+  if (ask(/how much|total|price|cost|bill|amount/i)) facts.push(`The order total is ₹${s.total_rupees}.`);
+  if (ask(/pa(y|id|yment)|refund/i)) {
+    facts.push({ PENDING: 'Payment has not been received yet.', PAID: 'Your payment has been received.', FAILED: 'The payment failed.',
+      REFUND_PENDING: 'A refund is pending.' }[s.payment_status]);
+  }
+  if (ask(/rider|driver|delivery (boy|partner|person)/i) && !['DELIVERED', 'CANCELLED'].includes(s.status)) {
+    facts.push(s.rider_assigned ? 'A rider has been assigned to your order.' : 'A rider has not been assigned yet.');
+  }
+  if (facts.length && !ask(/where|status|late|delay|when|long|arriv|eta/i)) return facts.join(' ');
+
   let answer = `Your order ${STATUS_TEXT[s.status]}.`;
   if (s.status === 'READY') answer += s.rider_assigned ? ' A rider is on the way to collect it.' : ' We are finding a rider for it.';
   if (s.eta_minutes) answer += ` Estimated time to delivery: about ${s.eta_minutes} minutes.`;
