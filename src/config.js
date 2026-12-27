@@ -34,6 +34,9 @@ export const config = {
     authPerMinute: num('RATE_LIMIT_AUTH', 30),
   },
 
+  geminiKey: env.GEMINI_API_KEY?.trim(), // used first when set
+  geminiModel: env.GEMINI_MODEL || 'gemini-4-hydrogen',
+  geminiBaseUrl: env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com',
   anthropicKey: env.ANTHROPIC_API_KEY,
   supportModel: env.SUPPORT_MODEL || 'claude-opus-5-6',
 };

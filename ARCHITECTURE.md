@@ -122,9 +122,9 @@ A duplicate returns 200 rather than an error because providers keep retrying unt
 
 ## AI support
 
-Claude gets two tools, `get_order_status` and `get_delay_reason`. Both are bound on the server to the signed-in user and one order, so no prompt can reach another customer's data.
+The model (Gemini if `GEMINI_API_KEY` is set, otherwise Claude) gets two tools, `get_order_status` and `get_delay_reason`. Both are bound on the server to the signed-in user and one order, so no prompt can reach another customer's data.
 
-Its answer is then checked in code: it must have used a tool, must not claim a status that contradicts the data, and must not quote minutes that no tool returned. If a check or the API fails, the customer gets a sentence built directly from the data. The response includes the facts and `source` (`claude` or `data`). The check is pattern matching, so it catches the common wrong claims, not every possible one.
+Its answer is then checked in code: it must have used a tool, must not claim a status that contradicts the data, and must not quote minutes that no tool returned. If a check or the API fails, the customer gets a sentence built directly from the data. The response includes the facts and `source` (`gemini`, `claude` or `data`). The check is pattern matching, so it catches the common wrong claims, not every possible one.
 
 **Delay reasons** are computed, not generated: each stage has an expected length, and the one that overran the most is the cause. `GET /api/ops/delays` groups them for ops.
 

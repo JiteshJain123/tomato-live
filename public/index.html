@@ -22,6 +22,7 @@
     <section id="order-view">
       <h1>Order lunch.<br>Watch it ride to you.</h1>
       <p class="lead" id="place">Opening the kitchen&hellip;</p>
+      <p class="ai-note">✨ After you order, ask our AI anything about it.</p>
       <ul id="menu" class="menu" aria-label="Menu"></ul>
       <label class="option">
         <input type="checkbox" id="decline">
@@ -45,12 +46,17 @@
         <li data-step="DELIVERED"><b>Delivered</b><time></time></li>
       </ol>
       <div class="help">
-        <h3>Need help?</h3>
+        <h3>✨ Ask AI about your order</h3>
+        <div id="chat" class="chat" aria-live="polite"></div>
         <div class="asks">
           <button type="button" data-ask="Where is my order?">Where is my order?</button>
           <button type="button" data-ask="Why is it late?">Why is it late?</button>
+          <button type="button" data-ask="What did I order?">What did I order?</button>
         </div>
-        <p id="answer" class="answer" aria-live="polite" hidden></p>
+        <form id="ask-form">
+          <input id="question" maxlength="300" autocomplete="off" placeholder="Type your question…" aria-label="Your question about this order">
+          <button type="submit">Ask</button>
+        </form>
       </div>
       <button id="again" class="primary" hidden>Order again</button>
     </section>

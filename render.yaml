@@ -22,6 +22,8 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: GEMINI_API_KEY # free key from Google AI Studio, turns on AI support
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
 

@@ -18,7 +18,7 @@ export async function startServers(ports, extraEnv = {}) {
       env: {
         ...process.env, NODE_ENV: 'test', PORT: port, DATABASE_URL, REDIS_URL, EVAL_ENABLED: 'true', PAYMENT_WEBHOOK_SECRET: SECRET,
         OFFER_TTL_SECONDS: OFFER_TTL, RIDER_OFFLINE_SECONDS: OFFLINE_AFTER, RIDER_QUIET_SECONDS: QUIET_AFTER, RATE_LIMIT_WRITES: 1000, RATE_LIMIT_SUPPORT: 20,
-        ADMIN_EMAIL: 'admin@test.local', ADMIN_PASSWORD: 'admin-test-password', ANTHROPIC_API_KEY: '', ...extraEnv,
+        ADMIN_EMAIL: 'admin@test.local', ADMIN_PASSWORD: 'admin-test-password', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', ...extraEnv,
       },
     });
     return { child, url: `http://127.0.0.1:${port}` };

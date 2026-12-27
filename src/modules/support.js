@@ -33,6 +33,7 @@ function makeTools(user, log) {
       const o = await orderView(await loadOrder(orderId, user));
       return {
         order_id: o.id, status: o.status, payment_status: o.payment_status, rider_assigned: Boolean(o.rider_id),
+        items: o.items?.map((i) => ({ name: i.name, quantity: i.quantity })), total_rupees: o.total,
         rider_location_known: Boolean(o.rider_location), eta_minutes: o.eta_minutes, promised_at: o.promised_at, delivered_at: o.delivered_at,
       };
     }),
@@ -95,6 +96,40 @@ async function answerWithClaude(tools, question, orderId) {
   return message.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
 }
 
+// The same two tools for Gemini. Neither takes arguments: the server fixes the order.
+const DECLARATIONS = [
+  { name: 'get_order_status', description: 'Current status, items, total, rider assignment and ETA of the order.' },
+  { name: 'get_delay_reason', description: 'Whether the order is late, by how much, and the measured cause.' },
+];
+
+async function answerWithGemini(tools, question, orderId) {
+  const url = `${config.geminiBaseUrl}/v1beta/models/${config.geminiModel}:generateContent`;
+  const contents = [{ role: 'user', parts: [{ text: question }] }];
+  const deadline = AbortSignal.timeout(25_000); // for the whole conversation, not per call
+  for (let turn = 0; turn < 4; turn++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.geminiKey },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: DECLARATIONS }] }),
+      signal: deadline,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(`Gemini ${res.status}: ${data.error?.message}`);
+    const reply = data.candidates?.[0]?.content;
+    const parts = reply?.parts ?? [];
+    const calls = parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+    if (!calls.length) return parts.filter((p) => p.text && !p.thought).map((p) => p.text).join(' ').trim();
+    const results = [];
+    for (const { name, id } of calls) {
+      if (!DECLARATIONS.some((d) => d.name === name)) throw new Error(`Gemini asked for unknown tool ${name}`);
+      results.push({ functionResponse: { name, id, response: { result: await tools[name](orderId) } } });
+    }
+    // The model's turn goes back exactly as received: it carries signatures Gemini requires.
+    contents.push(reply, { role: 'user', parts: results });
+  }
+  throw new Error('Gemini kept calling tools without answering');
+}
+
 const CLAIMS = {
   DELIVERED: /\b(?:was|been|is|already|got) delivered\b/i,
   PICKED_UP: /\b(?:picked up|out for delivery|on (?:its|the) way to you)\b/i,
@@ -122,10 +157,11 @@ export async function askSupport(user, { question, order_id: givenId }) {
   let log = [];
   let answer;
   let source = 'data';
-  if (client) {
+  const model = config.geminiKey ? ['gemini', answerWithGemini] : client ? ['claude', answerWithClaude] : null;
+  if (model) {
     try {
-      const text = await answerWithClaude(makeTools(user, log), question, orderId);
-      if (isGrounded(text, log)) [answer, source] = [text, 'claude'];
+      const text = await model[1](makeTools(user, log), question, orderId);
+      if (isGrounded(text, log)) [answer, source] = [text, model[0]];
       else console.warn('support: ungrounded model answer replaced');
     } catch (err) {
       console.error('support: model call failed, answering from data', err.message);

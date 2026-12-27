@@ -210,7 +210,6 @@ function onEvent(e) {
   if (step === current.step) return;
   current.step = step;
   mark(step);
-  $('answer').hidden = true; // an earlier answer describes an earlier status
   const text = {
     PLACED: ['Confirming your payment', 'The kitchen starts only after the payment is verified.'],
     ACCEPTED: ['The kitchen is cooking', 'Your payment went through.'],
@@ -272,7 +271,7 @@ $('again').onclick = () => {
   $('track-view').hidden = true;
   $('order-view').hidden = false;
   $('again').hidden = true;
-  $('answer').hidden = true;
+  $('chat').replaceChildren();
   $('eta-box').classList.remove('done');
   $('eta-unit').hidden = false;
   $('eta').textContent = '–';
@@ -280,21 +279,47 @@ $('again').onclick = () => {
   $('pay').disabled = false;
 };
 
-for (const button of document.querySelectorAll('[data-ask]')) {
-  button.onclick = async () => {
-    $('answer').hidden = false;
-    $('answer').textContent = 'Checking your order…';
-    try {
-      const reply = await api('/api/support/ask', {
-        token: customer.token, body: { question: button.dataset.ask, order_id: current.id },
-        say: 'Support looked up the real order before answering.',
-      });
-      $('answer').textContent = reply.answer;
-    } catch (err) {
-      $('answer').textContent = err.status === 429 ? 'Too many questions at once. Try again in a minute.' : 'Support is not reachable right now. Try again.';
-    }
-  };
+// ------------------------------------------------------------------ AI support
+
+const SOURCES = { gemini: '✨ Answered by Gemini AI', claude: '✨ Answered by Claude AI', data: 'Answered from your order data' };
+
+function bubble(kind, text) {
+  const p = document.createElement('p');
+  p.className = `msg ${kind}`;
+  p.textContent = text;
+  $('chat').appendChild(p);
+  p.scrollIntoView({ block: 'nearest' });
+  return p;
 }
+
+let asking = false;
+async function ask(question) {
+  if (asking || !current || !question.trim()) return;
+  asking = true;
+  const order = current;
+  bubble('you', question);
+  const reply = bubble('bot thinking', 'Thinking…');
+  try {
+    const res = await api('/api/support/ask', { token: customer.token, body: { question, order_id: order.id } });
+    reply.textContent = res.answer;
+    reply.appendChild(document.createElement('small')).textContent = SOURCES[res.source] ?? '';
+    log(res.source === 'data' ? 'Support answered from the real order.' : 'The AI read the real order through tools, and the server checked its answer.',
+      `POST /api/support/ask  tools: ${res.tools_used.join(', ')}`);
+  } catch (err) {
+    reply.textContent = err.status === 429 ? 'Too many questions at once. Try again in a minute.' : 'Support is not reachable right now. Try again.';
+  }
+  reply.classList.remove('thinking');
+  reply.scrollIntoView({ block: 'nearest' });
+  asking = false;
+}
+
+for (const button of document.querySelectorAll('[data-ask]')) button.onclick = () => ask(button.dataset.ask);
+$('ask-form').onsubmit = (event) => {
+  event.preventDefault();
+  if (asking) return;
+  ask($('question').value);
+  $('question').value = '';
+};
 
 $('log-toggle').onclick = () => {
   const open = $('log').hidden;

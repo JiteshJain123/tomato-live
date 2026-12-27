@@ -39,6 +39,7 @@ When food is ready, the nearest free rider gets an offer, and the customer watch
 1. Open the [live demo](https://tomato-live-ox39.onrender.com).
 2. Add a dish. Tick **Make the first rider say no** to see the order move to another rider.
 3. Pay (no real money) and watch the scooter.
+4. Under **Ask AI about your order**, type a question such as *What did I order?*
 
 <div align="center">
 <img src="docs/home.jpg" alt="Menu and map with riders around the kitchen" width="900">
@@ -61,7 +62,7 @@ flowchart LR
 
 Dispatch never runs inside an HTTP request. Details are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Stack:** Node.js 22, Express 5, Postgres 17 (source of truth and job queue), Redis 7 (rider positions, pub/sub, rate limits), Claude (support answers, optional).
+**Stack:** Node.js 22, Express 5, Postgres 17 (source of truth and job queue), Redis 7 (rider positions, pub/sub, rate limits), Gemini or Claude (AI support).
 
 ## 🔑 Test logins
 
@@ -88,7 +89,7 @@ Use them with `POST /api/auth/login` on the [live API docs](https://tomato-live-
 | M4 Dispatch with 30 s offers | ✅ Done | tested with parallel servers |
 | M5 Live tracking and ETA | ✅ Done | SSE; ETA uses straight-line distance, not roads |
 | M6 Signed payment webhook | ✅ Done | the payment provider is a mock |
-| M7 AI support and delay reasons | ⚠️ Partly verified | the Claude path is tested against a fake API only; the live site has no API key and answers straight from order data |
+| M7 AI support and delay reasons | ✅ Done | Gemini (or Claude) with tool calls when a key is set, order data otherwise. Automated tests use a stand-in API |
 | G1 Race tests | ✅ Done | |
 | G2 Simulator | ✅ Done | |
 | Bonus: batching, surge, rate limiting | ✅ Done | |
@@ -224,7 +225,8 @@ An earlier local run limited to 0.1 CPU could not keep up, so expect less headro
 | `JWT_SECRET`, `PAYMENT_WEBHOOK_SECRET` | dev values; required when `NODE_ENV=production` | secrets |
 | `EVAL_ENABLED` | `false` | mounts `/api/eval` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | unset | admin account, created on boot |
-| `ANTHROPIC_API_KEY` | unset | lets Claude word the support answers; without it they are built directly from the data |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | unset, `gemini-4-hydrogen` | AI support through Gemini; without a key, answers are built directly from the data |
+| `ANTHROPIC_API_KEY` | unset | the same through Claude, used when there is no Gemini key |
 | `SUPPORT_MODEL` | `claude-opus-5-6` | model for support |
 | `PROCESS_ROLE` | `all` | `web`, `worker` or `all` |
 | `OFFER_TTL_SECONDS` | `30` | time to accept an offer |
@@ -254,4 +256,4 @@ This project was built with an AI coding assistant, **Claude** (Anthropic's Clau
 | Git | wrote the commits and ran the pushes | created the GitHub repo and signed in |
 | Deployment | wrote the config and diagnosed a failed deploy | created the Neon and Render accounts, entered the secrets, deployed |
 
-Claude is also an optional part of the product: with `ANTHROPIC_API_KEY` set, it words the support answers.
+AI is also part of the product: customers ask questions about their order, and Gemini (`GEMINI_API_KEY`) or Claude (`ANTHROPIC_API_KEY`) answers through two read-only tools.
