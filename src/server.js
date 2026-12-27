@@ -3,11 +3,13 @@ import { createApp } from './app.js';
 import { migrate, pool } from './db.js';
 import { closeRedis } from './redis.js';
 import { ensureAdmin } from './routes/auth.js';
+import { ensureDemoUsers } from './demo.js';
 import { startDispatchWorker } from './modules/dispatch.js';
 import { sweepOffline } from './modules/locations.js';
 
 await migrate();
 await ensureAdmin();
+if (config.evalEnabled) await ensureDemoUsers();
 
 let stopWorker = async () => {};
 let sweeper;

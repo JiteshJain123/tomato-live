@@ -63,6 +63,38 @@ Dispatch never runs inside an HTTP request. Details are in [ARCHITECTURE.md](ARC
 
 **Stack:** Node.js 22, Express 5, Postgres 17 (source of truth and job queue), Redis 7 (rider positions, pub/sub, rate limits), Claude (support answers, optional).
 
+## 🔑 Test logins
+
+Use them with `POST /api/auth/login` on the [live API docs](https://tomato-live-ox39.onrender.com/docs), then paste the returned `token` into **Authorize**.
+
+| Role | Email | Password |
+|---|---|---|
+| Customer | `customer@demo.tomato.test` | `tomato-demo-123` |
+| Restaurant | `restaurant@demo.tomato.test` | `tomato-demo-123` |
+| Rider | `rider@demo.tomato.test` | `tomato-demo-123` |
+
+- These are public demo accounts, created on boot only when `EVAL_ENABLED=true`.
+- The demo rider counts as online only after sending its location (`POST /api/riders/:id/location`).
+- There is no public admin login. The admin is set with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+- For many test actors at once, use `POST /api/eval/actors` (see [Test hooks](#-test-hooks)).
+
+## 📋 Feature status
+
+| Requirement | Status | Notes |
+|---|---|---|
+| M1 Auth, roles, validation, errors | ✅ Done | |
+| M2 State machine, idempotent orders | ✅ Done | |
+| M3 Rider locations, offline after 60 s | ✅ Done | Redis GEO |
+| M4 Dispatch with 30 s offers | ✅ Done | tested with parallel servers |
+| M5 Live tracking and ETA | ✅ Done | SSE; ETA uses straight-line distance, not roads |
+| M6 Signed payment webhook | ✅ Done | the payment provider is a mock |
+| M7 AI support and delay reasons | ⚠️ Partly verified | the Claude path is tested against a fake API only; the live site has no API key and answers straight from order data |
+| G1 Race tests | ✅ Done | |
+| G2 Simulator | ✅ Done | |
+| Bonus: batching, surge, rate limiting | ✅ Done | |
+
+**Not built:** reassigning an order when a rider vanishes after accepting, executing refunds (they are only flagged), and separate screens for restaurants and riders (the website plays those roles itself).
+
 ## 🛠️ Run it
 
 ```sh
@@ -208,3 +240,18 @@ An earlier local run limited to 0.1 CPU could not keep up, so expect less headro
 2. On Render choose **New → Blueprint** and select this repository. `render.yaml` creates the web service and Redis.
 3. Fill in `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. `ANTHROPIC_API_KEY` is optional.
 4. `render.yaml` uses the free instance so the demo costs nothing. It sleeps after 15 idle minutes, which pauses the dispatch worker until the next request, and it is much slower than the 0.5 CPU run above. For real load use `plan: 0.5c-512mb` ($7/month). To keep the free one awake, have an uptime monitor request `/health` every 10 minutes.
+
+## 🤖 AI usage log
+
+This project was built with an AI coding assistant, **Claude** (Anthropic's Claude Code), on 27 December 2026. The commits carry no AI co-author line, so this log is the record.
+
+| Area | Claude | Me (Jitesh Jain) |
+|---|---|---|
+| Design and code (API, dispatch, tracking, payments, support) | wrote it | gave it the problem statement |
+| Tests, simulator, load tests | wrote and ran them | |
+| Demo website | designed and wrote it | asked for it and tried it |
+| README and ARCHITECTURE.md | wrote them | asked for the changes |
+| Git | wrote the commits and ran the pushes | created the GitHub repo and signed in |
+| Deployment | wrote the config and diagnosed a failed deploy | created the Neon and Render accounts, entered the secrets, deployed |
+
+Claude is also an optional part of the product: with `ANTHROPIC_API_KEY` set, it words the support answers.

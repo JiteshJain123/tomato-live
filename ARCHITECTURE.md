@@ -24,6 +24,34 @@ One deployable with separate modules. `PROCESS_ROLE` splits the API and the work
 
 If Redis loses its data, the next pings rebuild it within about 5 seconds.
 
+## Data model
+
+```mermaid
+erDiagram
+  users ||--o| riders : "is a"
+  users ||--o{ menu_items : "restaurant sells"
+  users ||--o{ orders : "places or cooks"
+  riders |o--o{ orders : carries
+  orders ||--o{ offers : "is offered as"
+  riders ||--o{ offers : receives
+  orders ||--o| dispatch_jobs : "queued as"
+  orders ||--o{ order_events : logs
+  orders ||--o{ payment_events : "paid by"
+```
+
+| Table | Holds | Rules the database enforces |
+|---|---|---|
+| `users` | every role, with an address for customers and restaurants | unique email, known role |
+| `riders` | capacity, active orders, open offers | `active_orders + open_offers <= capacity` |
+| `menu_items` | a restaurant's dishes and prices | price above zero |
+| `orders` | status, payment status, items, total, pickup, drop, stage times | unique `(customer_id, idempotency_key)`, known statuses |
+| `offers` | one offer of one order to one rider, with expiry | one `PENDING` and one `ACCEPTED` offer per order |
+| `dispatch_jobs` | the queue: what to do next for a ready order, and when | one job per order |
+| `order_events` | history of each order | |
+| `payment_events` | webhook events already handled | the provider's event id is the primary key |
+
+The full schema is in [db/schema.sql](db/schema.sql). Rider positions are not in Postgres; they live in Redis.
+
 ## How double assignment is prevented
 
 Each layer is enough for its own rule. The last two are enforced by the database even if the code had a bug.
@@ -105,6 +133,20 @@ Its answer is then checked in code: it must have used a tool, must not claim a s
 - **Batching:** if a rider is already collecting from the same restaurant and the drops are within 1.5 km, they are preferred, as long as they are at most 500 m farther than the nearest rider.
 - **Surge:** when waiting orders outnumber free slots, dispatch searches the maximum radius at once and serves the longest-waiting order first. See `GET /api/ops/surge`.
 - **Rate limiting:** per user, in Redis, so the limit is shared by all servers. Location pings are exempt to keep them cheap.
+
+## Trade-offs
+
+| Choice | Gained | Given up |
+|---|---|---|
+| Queue in Postgres, not Kafka or a broker | the job is written in the same transaction as the order, and there is one less service to run | lower peak throughput |
+| Row locks and constraints, not Redis locks | correctness does not depend on lock expiry or clocks | work on one order is serialised |
+| Slot reserved when the offer is made, not on accept | a rider can never accept more than they can carry | a slot is held for up to 30 s while they decide |
+| Offer one rider at a time, not broadcast | no race between riders, clear fairness | slower when riders ignore offers |
+| Greedy nearest rider, not batch matching | a rider in about a second, simple to reason about | more total distance at peak |
+| Only the latest position, in Redis | cheap writes, small memory | no location history or route replay |
+| SSE, not WebSocket | plain HTTP, automatic reconnect | one direction only |
+| Straight-line ETA, not a routing API | no external dependency or cost | less accurate in real streets |
+| One process for API and worker on the free server | costs nothing | they share a small CPU |
 
 ## Known limits
 

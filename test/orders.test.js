@@ -197,3 +197,11 @@ test('docs are served', async () => {
   assert.ok(body.paths['/api/riders/{id}/offers/{offerId}/accept']);
   assert.equal((await fetch(`${servers.urls[0]}/docs/`)).status, 200);
 });
+
+test('the demo logins in the README work', async () => {
+  for (const role of ['customer', 'restaurant', 'rider']) {
+    const { status, body } = await api.post('/api/auth/login', null, { email: `${role}@demo.tomato.test`, password: 'tomato-demo-123' });
+    assert.equal(status, 200);
+    assert.equal(body.user.role, role);
+  }
+});
