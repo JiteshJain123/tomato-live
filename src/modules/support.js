@@ -126,7 +126,10 @@ async function answerWithGemini(tools, question, orderId) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.geminiKey },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: DECLARATIONS }] }),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: DECLARATIONS }],
+        generationConfig: { thinkingConfig: { thinkingLevel: 'low' } }, // the default is slow, and these are short lookups
+      }),
       signal: deadline,
     });
     const data = await res.json();
