@@ -118,10 +118,10 @@ const DECLARATIONS = [
   { name: 'get_delay_reason', description: 'Whether the order is late, by how much, and the measured cause.' },
 ];
 
-async function answerWithGemini(tools, question, orderId) {
-  const url = `${config.geminiBaseUrl}/v1beta/models/${config.geminiModel}:generateContent`;
+async function askGemini(model, tools, question, orderId) {
+  const url = `${config.geminiBaseUrl}/v1beta/models/${model}:generateContent`;
   const contents = [{ role: 'user', parts: [{ text: question }] }];
-  const deadline = AbortSignal.timeout(25_000); // for the whole conversation, not per call
+  const deadline = AbortSignal.timeout(12_000); // for the whole conversation, not per call
   for (let turn = 0; turn < 4; turn++) {
     const res = await fetch(url, {
       method: 'POST',
@@ -147,6 +147,20 @@ async function answerWithGemini(tools, question, orderId) {
     contents.push(reply, { role: 'user', parts: results });
   }
   throw new Error('Gemini kept calling tools without answering');
+}
+
+/** A slow or rate-limited model should not leave the customer without an AI answer. */
+async function answerWithGemini(tools, question, orderId) {
+  const failures = [];
+  for (const model of new Set([config.geminiModel, config.geminiBackupModel])) {
+    try {
+      return await askGemini(model, tools, question, orderId);
+    } catch (err) {
+      console.error(`support: ${model} failed: ${err.message}`);
+      failures.push(`${model}: ${err.name === 'TimeoutError' ? 'timed out' : err.message}`);
+    }
+  }
+  throw new Error(failures.join('; '));
 }
 
 const CLAIMS = {
@@ -176,13 +190,18 @@ export async function askSupport(user, { question, order_id: givenId }) {
   let log = [];
   let answer;
   let source = 'data';
+  let aiError; // why the model was not used, so a silent fallback can be diagnosed
   const model = config.geminiKey ? ['gemini', answerWithGemini] : client ? ['claude', answerWithClaude] : null;
   if (model) {
     try {
       const text = await model[1](makeTools(user, log), question, orderId);
       if (isGrounded(text, log)) [answer, source] = [text, model[0]];
-      else console.warn('support: ungrounded model answer replaced');
+      else {
+        aiError = 'answer failed the fact check';
+        console.warn('support: ungrounded model answer replaced');
+      }
     } catch (err) {
+      aiError = err.message.slice(0, 300);
       console.error('support: model call failed, answering from data', err.message);
     }
   }
@@ -200,5 +219,6 @@ export async function askSupport(user, { question, order_id: givenId }) {
     tools_used: log.map((entry) => entry.tool),
     facts,
     source,
+    ...(aiError && { ai_error: aiError }),
   };
 }
