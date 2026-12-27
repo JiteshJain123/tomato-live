@@ -3,6 +3,7 @@
 Order dispatch and live tracking backend. When food is ready, the nearest free rider gets an offer within about a second.
 No order goes to two riders, no rider is loaded past capacity, and customers watch the rider move with a live ETA.
 
+- Website: `/` (a demo client of the API: order food and watch the rider live; needs `EVAL_ENABLED=true`)
 - API docs: `/docs` (OpenAPI JSON at `/openapi.json`)
 - Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -11,7 +12,7 @@ No order goes to two riders, no rider is loaded past capacity, and customers wat
 ## Run it
 
 ```sh
-docker compose up --build        # http://localhost:3000/docs
+docker compose up --build        # http://localhost:3000
 ```
 
 For development:

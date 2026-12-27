@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { config } from './config.js';
@@ -27,7 +28,10 @@ export function createApp() {
     next();
   });
 
-  app.get('/', (_req, res) => res.redirect('/docs'));
+  const folder = (path) => express.static(fileURLToPath(new URL(path, import.meta.url)));
+  app.use(folder('../public/')); // the website
+  app.use('/vendor/leaflet', folder('../node_modules/leaflet/dist/'));
+  app.use('/vendor/font', folder('../node_modules/@fontsource-variable/bricolage-grotesque/files/'));
   app.get('/health', (_req, res) => res.json({ ok: true })); // no database call: safe for uptime pings
   app.get('/ready', async (_req, res) => {
     await Promise.all([query('SELECT 1'), redis.ping()]);

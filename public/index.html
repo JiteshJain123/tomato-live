@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tomato Live: order food and watch it arrive</title>
+  <meta name="description" content="Pick a dish, pay, and follow your rider live on the map.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='12' fill='%23e2371b'/%3E%3Cpath d='M16 9c-3-4-7-3-7-3s2 4 7 4 7-4 7-4-4-1-7 3z' fill='%231f7a4d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="top">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="12" fill="#e2371b"/><path d="M16 9c-3-4-7-3-7-3s2 4 7 4 7-4 7-4-4-1-7 3z" fill="#1f7a4d"/></svg>
+        Tomato
+      </a>
+      <a class="docs" href="/docs">API docs</a>
+    </header>
+
+    <section id="order-view">
+      <h1>Order lunch.<br>Watch it ride to you.</h1>
+      <p class="lead" id="place">Opening the kitchen&hellip;</p>
+      <ul id="menu" class="menu" aria-label="Menu"></ul>
+      <label class="option">
+        <input type="checkbox" id="decline">
+        <span>Make the first rider say no<small>See the order move to the next nearest rider</small></span>
+      </label>
+      <button id="pay" class="primary" disabled>Add a dish to start</button>
+    </section>
+
+    <section id="track-view" hidden>
+      <div class="eta" id="eta-box">
+        <span id="eta">&ndash;</span><span class="unit" id="eta-unit">min</span>
+      </div>
+      <h2 id="headline" aria-live="polite">Sending your order</h2>
+      <p class="lead" id="detail"></p>
+      <ol class="steps" id="steps">
+        <li data-step="PLACED"><b>Order placed</b><time></time></li>
+        <li data-step="ACCEPTED"><b>Paid, kitchen is cooking</b><time></time></li>
+        <li data-step="READY"><b>Food ready</b><time></time></li>
+        <li data-step="ASSIGNED"><b>Rider accepted</b><time></time></li>
+        <li data-step="PICKED_UP"><b>Picked up</b><time></time></li>
+        <li data-step="DELIVERED"><b>Delivered</b><time></time></li>
+      </ol>
+      <div class="help">
+        <h3>Need help?</h3>
+        <div class="asks">
+          <button type="button" data-ask="Where is my order?">Where is my order?</button>
+          <button type="button" data-ask="Why is it late?">Why is it late?</button>
+        </div>
+        <p id="answer" class="answer" aria-live="polite" hidden></p>
+      </div>
+      <button id="again" class="primary" hidden>Order again</button>
+    </section>
+
+    <p id="problem" class="problem" role="alert" hidden></p>
+  </main>
+
+  <div class="stage">
+    <div id="map" aria-label="Live map of riders, restaurant and your address"></div>
+    <aside class="log">
+      <button id="log-toggle" type="button" aria-expanded="true" aria-controls="log">Behind the scenes</button>
+      <ol id="log"><li class="empty">Place an order and each step the server takes will show up here.</li></ol>
+    </aside>
+  </div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
