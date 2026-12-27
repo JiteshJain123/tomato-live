@@ -1,19 +1,69 @@
-# Tomato Live
+<div align="center">
 
-Order dispatch and live tracking backend. When food is ready, the nearest free rider gets an offer within about a second.
-No order goes to two riders, no rider is loaded past capacity, and customers watch the rider move with a live ETA.
+# 🍅 Tomato Live
 
-**Live:** https://tomato-live-ox39.onrender.com (free server: the first visit after a quiet spell can take about a minute)  
-**API docs:** https://tomato-live-ox39.onrender.com/docs  
-**GitHub:** https://github.com/JiteshJain123/tomato-live
+**Order dispatch and live tracking for food delivery.**<br>
+When food is ready, the nearest free rider gets an offer, and the customer watches them ride over on a live map.
 
-- Website: `/` (a demo client of the API: order food and watch the rider live; needs `EVAL_ENABLED=true`)
-- API docs: `/docs` (OpenAPI JSON at `/openapi.json`)
-- Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
+[![test](https://github.com/JiteshJain123/tomato-live/actions/workflows/test.yml/badge.svg)](https://github.com/JiteshJain123/tomato-live/actions/workflows/test.yml)
+![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Express 5](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![Postgres 17](https://img.shields.io/badge/Postgres-17-4169E1?logo=postgresql&logoColor=white)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+
+### [🚀 Live demo](https://tomato-live-ox39.onrender.com) &nbsp;·&nbsp; [📘 API docs](https://tomato-live-ox39.onrender.com/docs) &nbsp;·&nbsp; [🏗️ Architecture](ARCHITECTURE.md)
+
+<sub>The demo runs on a free server, so the first visit after a quiet spell can take about a minute.</sub>
+
+<img src="docs/tracking.jpg" alt="Live tracking: ETA, order timeline, rider on the map and support chat" width="900">
+
+</div>
+
+## ✨ What it does
+
+| | |
+|---|---|
+| 🛵 **Smart dispatch** | Nearest free rider, 30 seconds to accept, then the next one |
+| 🔒 **No double assignment** | One rider per order and never past capacity, enforced in the database |
+| 📍 **Live tracking** | Rider position, status and ETA streamed over SSE |
+| 💳 **Safe payments** | Signed webhooks; forged, stale and repeated messages cannot pay twice |
+| 💬 **Grounded support** | "Where is my order?" answered from real order data |
+| ⚡ **Bonus** | Two-order batching, surge handling and rate limiting |
+
+## 📊 Tested on the live server
+
+**300 orders · 100 riders · 2 minutes → 300 delivered, 0 given to two riders.** [Full numbers](#measured)
+
+## 👀 Try it in one minute
+
+1. Open the [live demo](https://tomato-live-ox39.onrender.com).
+2. Add a dish. Tick **Make the first rider say no** to see the order move to another rider.
+3. Pay (no real money) and watch the scooter.
+
+<div align="center">
+<img src="docs/home.jpg" alt="Menu and map with riders around the kitchen" width="900">
+</div>
+
+## 🧩 How it fits together
+
+```mermaid
+flowchart LR
+    U["Customer · Restaurant · Rider"] -->|REST| API[API]
+    P[Payment provider] -->|signed webhook| API
+    API -->|orders, offers, job queue| PG[(Postgres)]
+    API -->|rider positions| R[(Redis)]
+    PG -->|claim jobs| W[Dispatch worker]
+    R -->|nearest riders, wake-up| W
+    W -->|offers| PG
+    R -->|pub/sub| SSE[Tracking stream]
+    SSE -->|live events| U
+```
+
+Dispatch never runs inside an HTTP request. Details are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Stack:** Node.js 22, Express 5, Postgres 17 (source of truth and job queue), Redis 7 (rider positions, pub/sub, rate limits), Claude (support answers, optional).
 
-## Run it
+## 🛠️ Run it
 
 ```sh
 docker compose up --build        # http://localhost:3000
@@ -30,7 +80,7 @@ npm run dev
 
 The schema is applied on boot.
 
-## The flow
+## 🔄 The flow
 
 | Step | Call | Who |
 |---|---|---|
@@ -66,7 +116,7 @@ Menu prices always win. An item that is not on the menu must carry its own `pric
 
 Cancelling a paid order sets `payment_status` to `REFUND_PENDING`.
 
-## Live tracking (SSE)
+## 📡 Live tracking (SSE)
 
 ```sh
 curl -N -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/orders/$ID/track
@@ -84,19 +134,19 @@ Browsers can use `new EventSource('/api/orders/ID/track?token=TOKEN')`.
 
 Every event carries `order_id`, `status`, `rider_id`, `rider_location`, `eta_seconds`, `eta_minutes`, `eta_at`.
 
-## Errors
+## ⚠️ Errors
 
 ```json
 { "error": { "code": "ILLEGAL_TRANSITION", "message": "...", "details": {}, "request_id": "..." } }
 ```
 
-## Test hooks
+## 🧪 Test hooks
 
 With `EVAL_ENABLED=true`, `POST /api/eval/actors` creates riders, restaurants and customers and returns their tokens.
 Restaurants are placed exactly at `near`. Riders start at a random point within 2 km and count as online for 60 seconds, but any rider with a real ping is preferred over them.
 **Turn this off in a real deployment: it gives out tokens without a login.**
 
-## Tests and simulator
+## ✅ Tests and simulator
 
 ```sh
 docker compose up -d postgres redis
@@ -134,7 +184,7 @@ The same load against the live deployment (Render free instance, Neon Postgres, 
 
 An earlier local run limited to 0.1 CPU could not keep up, so expect less headroom on the free instance than these single runs suggest. No order was duplicated or double-assigned in that run either.
 
-## Configuration
+## ⚙️ Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -152,7 +202,7 @@ An earlier local run limited to 0.1 CPU could not keep up, so expect less headro
 | `DISPATCH_GIVE_UP_MINUTES` | `60` | a ready order with no rider for this long is cancelled for refund |
 | `RATE_LIMIT_WRITES`, `RATE_LIMIT_SUPPORT`, `RATE_LIMIT_AUTH` | `1200`, `30`, `30` | requests per minute |
 
-## Deploy (Render and Neon)
+## ☁️ Deploy (Render and Neon)
 
 1. Create a Postgres project on [Neon](https://neon.com) in Singapore and copy the connection string.
 2. On Render choose **New → Blueprint** and select this repository. `render.yaml` creates the web service and Redis.
