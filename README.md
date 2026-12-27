@@ -142,4 +142,4 @@ With only 0.1 CPU (Render's free size) the same load is too much: requests time 
 1. Create a Postgres project on [Neon](https://neon.com) in Singapore and copy the connection string.
 2. On Render choose **New → Blueprint** and select this repository. `render.yaml` creates the web service and Redis.
 3. Fill in `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. `ANTHROPIC_API_KEY` is optional.
-4. Keep the 0.5 CPU instance set in `render.yaml`. The free one sleeps after 15 idle minutes, which stops the dispatch worker, and is too slow for the load test above.
+4. `render.yaml` uses the free instance so the demo costs nothing. It sleeps after 15 idle minutes, which pauses the dispatch worker until the next request, and it is too slow for the load test above. For real load use `plan: 0.5c-512mb` ($7/month). To keep the free one awake, have an uptime monitor request `/health` every 10 minutes.

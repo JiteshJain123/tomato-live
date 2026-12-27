@@ -3,7 +3,7 @@ services:
     name: tomato-live
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb # $7/month. The free plan sleeps and has too little CPU, see README
+    plan: free # sleeps when idle and has little CPU, see README
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL # Neon connection string, same region
