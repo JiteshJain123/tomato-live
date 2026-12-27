@@ -51,3 +51,10 @@ test('signature covers both the timestamp and the exact bytes', () => {
   assert.throws(() => verifySignature(signPayload(raw, t).replace(`t=${t}`, `t=${t + 1}`), raw, now), /does not match/);
   assert.throws(() => verifySignature(signPayload(raw, t - 301), raw, now), /window/);
 });
+
+test('"on its way" is refused unless the order was picked up', () => {
+  const log = [{ result: { status: 'ACCEPTED' } }];
+  assert.equal(isGrounded('Your order is accepted and is on its way!', log), false);
+  assert.equal(isGrounded('A rider is on the way to collect it.', log), true);
+  assert.equal(isGrounded('It is on its way!', [{ result: { status: 'PICKED_UP' } }]), true);
+});
